@@ -1,0 +1,469 @@
+\documentclass{article}
+
+\usepackage{iclr2027_conference,times}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs,microtype,url,xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cX}{\mathcal X}
+\newcommand{\cY}{\mathcal Y}
+\newcommand{\err}{\operatorname{err}}
+\newcommand{\Dens}{\operatorname{Dens}}
+\newcommand{\DS}{d_{\mathrm{DS}}^{(\ell)}}
+\newcommand{\Nat}{d_{\mathrm{Nat}}^{(\ell)}}
+\newcommand{\supp}{\operatorname{supp}}
+
+\title{Select, Do Not Vote: Optimal List PAC Learning and Exact Transduction}
+\author{\textbf{Pahan Dewasurendra} \\ Johns Hopkins University}
+
+\hypersetup{pdftitle={Select, Do Not Vote: Optimal List PAC Learning and Exact Transduction},pdfauthor={Pahan Dewasurendra},pdfkeywords={list learning, PAC learning, DS dimension, sample complexity, one-inclusion graph, transduction, list size, minimax rates},pdfsubject={preprint}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+List learning permits a classifier to return \(\ell\) labels and counts a prediction as correct when the target appears anywhere in the list. Its realizable sample complexity is characterized qualitatively by the \(\ell\)-DS dimension \(d\), but every known quantitative bound carries list-size dependence beyond \(d\). We remove it. For every class of finite \(\ell\)-DS dimension \(d\), a randomized learner uses
+\[
+O\!\left(\frac{d+\log(1/\delta)}{\varepsilon}\right)
+\]
+samples. The algorithm does not aggregate lists. It samples a logarithmic number of prefix one-inclusion predictors and uses a fresh validation block to select one. This turns a high-probability average-risk inequality into a single list predictor without the \(\ell+1\) loss of Top-\(\ell\) voting.
+
+The rate is minimax sharp, uniformly in \(\ell\). The lower bound uses functions with at most \(d\) nondefault coordinates over \(2\ell+1\) labels. We also solve fixed-design list transduction exactly. If \(\mu_\ell\) is maximum excess hyperedge density, optimal randomized risk is \(\mu_\ell/m\), while optimal deterministic risk is \(\lceil\mu_\ell\rceil/m\). A one-coordinate class separates them by the sharp factor \(\ell+1\). This is the list-valued extension of the Hall-complexity characterization for ordinary multiclass transduction. The same excess calculation strengthens the known i.i.d. transductive lower bound by \(\ell+1\). List length can still reduce \(d\), sometimes dramatically, but it creates no additional polynomial price once \(d\) is fixed.
+\end{abstract}
+
+\section{Introduction}
+
+In multiclass list learning, a predictor returns a set of at most \(\ell\) labels at every input. The loss is zero when the true label belongs to that set. This model captures top-\(\ell\) classification, recommendation menus, and label ambiguity. It also serves as a structural primitive in modern multiclass learning theory \citep{brukhim2022characterization,charikar2023characterization,hanneke2024improved}.
+
+The qualitative theory is now clean. Charikar and Pabbaraju proved that a class is realizably \(\ell\)-list PAC learnable exactly when its \(\ell\)-DS dimension is finite \citep{charikar2023characterization}. Recent algebraic advances established a sharp Sauer lemma and showed that the maximum excess density of every one-inclusion hypergraph is at most the \(\ell\)-DS dimension \citep{hanneke2026sauer,pabbaraju2026optimal}. These results remove the longstanding \(d^{3/2}\) barrier in the dependence on dimension.
+
+The dependence on list length remained unresolved. Write \(d=d_{\mathrm{DS}}^{(\ell)}(\cH)\). The current realizable upper bound is
+\[
+O\!\left(\frac{\ell(d+\log(1/\delta))}{\varepsilon}\right),
+\]
+while the prior dimension lower bound is \(\Omega(d/(\ell\varepsilon))\) \citep{hanneke2024improved,pabbaraju2026optimal}. Combining it with the standard confidence lower bound gives \(\Omega(d/(\ell\varepsilon)+\log(1/\delta)/\varepsilon)\). Thus the dimension terms differ by \(\ell^2\), and even the known upper confidence term pays \(\ell\). This is not a cosmetic gap. It asks whether returning a longer list creates a statistical cost beyond the change it induces in the dimension itself.
+
+We show that it does not. The minimax realizable sample complexity among classes of \(\ell\)-DS dimension at most \(d\) is
+\[
+\Theta\!\left(\frac{d+\log(1/\delta)}{\varepsilon}\right),
+\]
+with universal constants independent of \(\ell\) and the number of labels. The upper bound holds class by class. The lower bound is witnessed by a fixed sparse-support class over \(2\ell+1\) labels.
+
+The upper-bound idea is elementary once the right intermediate statement is exposed. The one-inclusion list predictor has leave-one-out error at most \(d\). The high-probability conversion of \citet{adenali2023optimal}, as instantiated by \citet{pabbaraju2026optimal}, shows that the average population risk of a suffix of prefix predictors is \(O((d+\log(1/\delta))/n)\). The previous algorithm takes a Top-\(\ell\) vote. If the aggregate list misses the target, only a \(1/(\ell+1)\) fraction of the constituent lists need miss it, which introduces the factor \(\ell+1\).
+
+Our learner selects rather than votes. It samples \(O(\log(1/\delta))\) prefix predictors. Markov's inequality ensures that one sampled candidate has risk within a constant factor of the average. A fresh validation block selects a good candidate using relative concentration. Validation costs \(O(1/\varepsilon)\), not \(O(1/\varepsilon^2)\), because the best candidate already has risk \(O(\varepsilon)\). The selected object is still one \(\ell\)-list predictor, so no list-size amplification occurs.
+
+The lower bound explains why the resulting rate is the right one. Consider functions that equal a default label except on at most \(d\) coordinates, where one of \(2\ell\) active labels may appear. This class has \(\ell\)-DS dimension exactly \(d\). Under a sparse product prior, an unseen coordinate is active with probability proportional to \(\varepsilon\), and conditional on activity its label is uniform among \(2\ell\) possibilities. Even a list of length \(\ell\) misses with constant conditional probability. There are \(\Theta(d/\varepsilon)\) possible coordinates, so fewer than a constant multiple of \(d/\varepsilon\) samples leave enough independent uncertainty to force error above \(\varepsilon\).
+
+We also revisit the transductive quantity that underlies one-inclusion learning. Existing lower bounds count every hyperedge of size larger than \(\ell\) and then use the worst possible miss probability \(1/(\ell+1)\). The exact conditional miss probability on an edge \(e\) is \((|e|-\ell)/|e|\). After averaging over targets, the factor \(|e|\) cancels and leaves precisely the excess \((|e|-\ell)_+\). Linear-programming duality then gives more than a lower bound. It identifies maximum excess density as the exact randomized minimax load, while integral orientations give its ceiling. For \(\ell=1\), this recovers the Hall-complexity characterization of \citet{asilis2024regularization}. For general \(\ell\), it reveals a sharp factor-\(\ell+1\) value of randomization and improves the i.i.d. lower bound by the same factor.
+
+Two recent results require a careful distinction. The sharp Sauer lemma and excess-density theorem of \citet{hanneke2026sauer,pabbaraju2026optimal} supply the structural input to our upper bound. The subsequent ListCascade analysis of \citet{hanneke2026bandit} learns a \((2L-1)\)-list at a rate controlled by \(d_{\mathrm{DS}}^{(\lceil L/2\rceil)}\log K\), as an ingredient for bandit feedback over \(K\) labels. It neither returns an \(L\)-list controlled by \(d_{\mathrm{DS}}^{(L)}\) nor removes label-range dependence. Our theorem gives the exact output size, the matching dimension, and no \(K\) factor. The transductive online model of \citet{hanneke2025trichotomy} is sequential and governed by different Littlestone-type dimensions.
+
+\paragraph{Contributions.} Our results are:
+\begin{itemize}
+\item A factor-free realizable upper bound \(O((d+\log(1/\delta))/\varepsilon)\) for every class with \(\ell\)-DS dimension \(d\).
+\item A matching minimax lower bound over a label alphabet of size \(2\ell+1\), including the confidence term with no dependence on \(\ell\).
+\item Exact fixed-design values: \(\mu_\ell/m\) for randomized learners and \(\lceil\mu_\ell\rceil/m\) for deterministic learners, with a sharp factor-\(\ell+1\) separation.
+\item A factor-\(\ell+1\) strengthening of the prior i.i.d. lower bound and, through a finite-seed cover argument, removal of \(\ell\) from the fast \(d/\varepsilon\) term in agnostic list learning up to logarithmic factors.
+\end{itemize}
+
+\section{Setup and main result}
+
+Let \(\cH\subseteq\cY^{\cX}\). An \(\ell\)-list predictor is a map \(g:\cX\to\{A\subseteq\cY:|A|\leq\ell\}\). For a distribution \(P\) on \(\cX\times\cY\), define \(\err_P(g)=\Prb_{(X,Y)\sim P}[Y\notin g(X)]\). A distribution is realizable by \(\cH\) if \(Y=h^\star(X)\) almost surely for some \(h^\star\in\cH\). Randomized learners include their internal randomness in the probability of failure.
+
+For a finite restriction \(F\subseteq\cY^m\), two vectors are \(i\)-neighbors when they differ only in coordinate \(i\). The set \(F\) is an \(\ell\)-pseudo-cube if every vector has at least \(\ell\) neighbors in every direction. A sequence of inputs is \(\ell\)-DS shattered when the restriction of \(\cH\) contains a finite \(\ell\)-pseudo-cube. The maximum shattered length is \(d_{\mathrm{DS}}^{(\ell)}(\cH)\), abbreviated \(d\) below. This is the dimension that characterizes \(\ell\)-list learnability \citep{charikar2023characterization}.
+
+\begin{theorem}[Optimal realizable list sample complexity]\label{thm:main}
+There are universal constants \(c,C>0\) with the following properties.
+\begin{enumerate}
+\item For every \(\ell\geq1\), every class \(\cH\) with \(d_{\mathrm{DS}}^{(\ell)}(\cH)=d<\infty\), and every \(\varepsilon,\delta\in(0,1/2)\), there is a randomized \(\ell\)-list learner with
+\[
+m_{\cH}^{(\ell)}(\varepsilon,\delta)\leq C\frac{d+\log(1/\delta)}{\varepsilon}.
+\]
+\item For every \(\ell,d\geq1\), there is a class \(\cH_{d,\ell}\subseteq[2\ell+1]^{\mathbb N}\) with \(d_{\mathrm{DS}}^{(\ell)}(\cH_{d,\ell})=d\) such that, for \(\varepsilon\in(0,1/32)\) and \(\delta\in(0,1/8)\),
+\[
+m_{\cH_{d,\ell}}^{(\ell)}(\varepsilon,\delta)\geq c\frac{d+\log(1/\delta)}{\varepsilon}.
+\]
+\end{enumerate}
+The constants do not depend on \(\ell\), \(d\), or the label alphabet.
+\end{theorem}
+
+The theorem does not say that larger lists are useless. Increasing \(\ell\) can substantially decrease \(d_{\mathrm{DS}}^{(\ell)}(\cH)\), even changing it from infinite to finite. The theorem says that after this change is captured by \(d\), no further polynomial factor in \(\ell\) is present.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lcc}
+\toprule
+Result & Upper bound & Lower bound \\
+\midrule
+Prior work & \(O(\ell(d+\log(1/\delta))/\varepsilon)\) & \(\Omega(d/(\ell\varepsilon)+\log(1/\delta)/\varepsilon)\) \\
+This work & \(O((d+\log(1/\delta))/\varepsilon)\) & \(\Omega((d+\log(1/\delta))/\varepsilon)\) \\
+\bottomrule
+\end{tabular}
+\caption{Realizable \(\ell\)-list PAC sample complexity as a function of \(\ell\)-DS dimension \(d\). The new upper bound is classwise. Lower bounds are minimax over classes of dimension \(d\).}
+\label{tab:rates}
+\end{table}
+
+\section{Selection removes the voting penalty}
+
+We isolate the statistical step first. It applies to any data-dependent collection of predictors with bounded loss, not only to list learning.
+
+\begin{lemma}[Select from a low-risk average]\label{lem:select}
+Let \(g_1,\ldots,g_N\) be predictors constructed from a training sample, and let \(R_P(g_j)\in[0,1]\) denote their population risks. Suppose
+\[
+\Prb\!\left[\frac1N\sum_{j=1}^N R_P(g_j)\leq r\right]\geq1-\eta.
+\]
+Independently sample \(R\) indices uniformly with replacement from \([N]\). On a fresh validation sample of size \(v\), return the sampled candidate of minimum empirical risk. For every \(\zeta\in(0,1)\), the returned predictor \(\widehat g\) satisfies
+\[
+R_P(\widehat g)\leq16r+\frac{24}{v}\log\frac{2R}{\zeta}
+\]
+with probability at least \(1-\eta-4^{-R}-\zeta\).
+\end{lemma}
+
+The proof is in Appendix~\ref{app:selection}. On the event that the average is at most \(r\), at least three quarters of the candidates have risk at most \(4r\). Thus one of \(R\) random candidates is good except with probability \(4^{-R}\). A relative validation inequality compares risks at scale \(r\), which is why \(v\) scales as \(1/r\), rather than \(1/r^2\).
+
+We now apply the lemma. The one-inclusion list predictor of \citet{charikar2023characterization} is symmetric in its training sample. Recent orientation and density results imply that its leave-one-out error on every realizable sample is at most \(d\) \citep{hanneke2026sauer,pabbaraju2026optimal}. The high-probability leave-one-out conversion of \citet{adenali2023optimal} therefore gives the following statement. For a sample \(S=(Z_1,\ldots,Z_n)\), let \(g_t\) be the one-inclusion list predictor trained on the prefix \(S_{\leq t}\). When \(n\) is divisible by four,
+\begin{equation}\label{eq:average}
+\frac{4}{3n}\sum_{t=n/4}^{n-1}\err_P(g_t)
+\leq4.82\left(\frac dn+\frac1n\log\frac{2}{\eta}\right)
+\end{equation}
+with probability at least \(1-\eta\). Equation~\eqref{eq:average} is exactly the intermediate inequality used by \citet{pabbaraju2026optimal}.
+
+The prior proof forms the Top-\(\ell\) vote of all \(g_t\). If this aggregate misses \(y\), only a \(1/(\ell+1)\) fraction of the constituent lists must miss \(y\). Multiplying Equation~\eqref{eq:average} by \(\ell+1\) gives the previous upper bound.
+
+Instead set \(\eta=\delta/4\), sample
+\[
+R=\left\lceil\frac{\log(4/\delta)}{\log4}\right\rceil
+\]
+prefix indices from the suffix, and validate the corresponding list predictors on a fresh block of size \(n\). Lemma~\ref{lem:select}, with \(v=n\) and \(\zeta=\delta/2\), gives
+\begin{equation}\label{eq:factorfree}
+\err_P(\widehat g)
+\leq\frac{77.12\bigl(d+\log(8/\delta)\bigr)+24\log(4R/\delta)}{n}
+\end{equation}
+with probability at least \(1-\delta\). Since \(\log(4R/\delta)=O(\log(1/\delta))\), two blocks of size \(n\) prove the upper half of Theorem~\ref{thm:main}. The numerical constants are displayed only to make the reduction auditable. No effort is made to optimize them.
+
+The argument also covers infinite label spaces. The compactness extension of the one-inclusion list orientation supplies the same leave-one-out bound in that setting \citep{charikar2023characterization,pabbaraju2026optimal}. Candidate sampling and validation involve only finitely many predictors and require no further restriction on \(\cY\).
+
+\paragraph{Why validation remains fast.} Ordinary additive uniform convergence over \(R\) candidates would suggest \(v=O(1/\varepsilon^2)\). That is unnecessary here. A candidate of risk \(O(\varepsilon)\) already exists. Relative concentration separates such a candidate from every candidate of risk larger than a constant multiple of \(\varepsilon\) using \(O(\log(R/\delta)/\varepsilon)\) labels.
+
+\section{Exact randomized and deterministic list transduction}
+
+The selection proof uses an average-risk guarantee generated by one-inclusion orientations. We next solve the corresponding fixed-design game exactly. This extends the Hall-complexity theorem of \citet{asilis2024regularization} from one predicted label to a list of \(\ell\) labels.
+
+For finite \(F\subseteq\cY^m\), its one-inclusion hypergraph has one edge for each coordinate \(i\) and each fixed labeling of the other \(m-1\) coordinates. Define
+\[
+\Dens_\ell(F)=\frac1{|F|}\sum_e(|e|-\ell)_+,
+\qquad
+\mu_\ell(F)=\max_{\varnothing\neq G\subseteq F}\Dens_\ell(G).
+\]
+In fixed-design transduction, the learner observes \(f_{-i}\), where \(f\in F\) is the target and \(i\) is the hidden coordinate, and returns at most \(\ell\) labels for coordinate \(i\). Let \(\rho_\ell^{\rm rand}(F)\) and \(\rho_\ell^{\rm det}(F)\) be the minimax risks when the learner may randomize and when it must be deterministic, respectively.
+
+\begin{theorem}[Exact list transduction]\label{thm:density}
+For every nonempty finite \(F\subseteq\cY^m\),
+\[
+\rho_\ell^{\rm rand}(F)=\frac{\mu_\ell(F)}m,
+\qquad
+\rho_\ell^{\rm det}(F)=\frac{\lceil\mu_\ell(F)\rceil}{m}.
+\]
+Both equalities are attained by one-inclusion list orientations.
+\end{theorem}
+
+\begin{proof}
+Fix nonempty \(G\subseteq F\) and draw the target uniformly from \(G\). On an edge \(e\), every target produces the same observation, and a list covers at most \(\ell\) of its \(|e|\) hidden labels. Summing misses over targets in \(e\) gives at least \((|e|-\ell)_+\). Summing over edges and dividing by \(m|G|\) gives average error at least \(\Dens_\ell(G)/m\). Maximizing over \(G\) proves the lower bound \(\mu_\ell(F)/m\), even for randomized learners.
+
+For the randomized upper bound, let \(z_{e,v}\) be the probability that vertex \(v\in e\) is omitted from the list on edge \(e\). The feasible vectors satisfy \(0\leq z_{e,v}\leq1\) and \(\sum_{v\in e}z_{e,v}=(|e|-\ell)_+\). The minimum possible maximum expected miss load is the linear program
+\[
+\tau_\ell(F)=\min_z\max_{v\in F}\sum_{e\ni v}z_{e,v}.
+\]
+Its dual has a weight \(a_v\geq0\) on each vertex with \(\sum_va_v=1\). If \(b_e=(|e|-\ell)_+\) and \(a_{e,(1)}\leq\cdots\leq a_{e,(|e|)}\) are the incident weights, the dual objective is
+\[
+\sum_e\sum_{j=1}^{b_e}a_{e,(j)}.
+\]
+For \(U_t=\{v:a_v\geq t\}\), the layer-cake identity turns this objective into
+\[
+\int_0^\infty\sum_e(|e\cap U_t|-\ell)_+\,dt
+\leq\mu_\ell(F)\int_0^\infty|U_t|\,dt
+=\mu_\ell(F).
+\]
+Uniform weights on a subset attaining \(\mu_\ell(F)\) give equality. Thus \(\tau_\ell(F)=\mu_\ell(F)\). The feasible polytope on each edge is the convex hull of integral omission sets, so independent edgewise randomization realizes the fractional solution. This proves the first equality.
+
+For deterministic learners, every maximum miss load is an integer. The randomized lower bound therefore implies a deterministic load of at least \(\lceil\mu_\ell(F)\rceil\). The list-orientation theorem used by \citet{hanneke2026sauer,pabbaraju2026optimal} supplies an orientation with maximum load at most this ceiling. Dividing by \(m\) proves the second equality. Appendix~\ref{app:fractional} gives the LP dual in full.
+\end{proof}
+
+The two values can differ by \(\ell+1\), and this factor is sharp. Take \(m=1\) and let \(F\) contain the \(\ell+1\) possible labels. Then \(\mu_\ell(F)=1/(\ell+1)\). A randomized learner can omit each label with equal probability, while every deterministic list misses one fixed target. Hence
+\[
+\rho_\ell^{\rm rand}(F)=\frac1{\ell+1},
+\qquad
+\rho_\ell^{\rm det}(F)=1.
+\]
+For \(\ell=1\), regularity of the one-inclusion hypergraph gives \(\mu_1(F)=m-\operatorname{Hall}(F)\), so Theorem~\ref{thm:density} recovers the randomized Hall-complexity formula of \citet{asilis2024regularization} and its deterministic rounding counterpart.
+
+The same edge calculation strengthens the i.i.d. transductive lower bound of \citet{charikar2023characterization}. Define
+\[
+\mu_{\ell,\cH}(m)=\sup_{x_1,\ldots,x_m}\ \sup_{\varnothing\neq F\subseteq\cH|_{(x_1,\ldots,x_m)}}\Dens_\ell(F),
+\]
+where the outer supremum is over distinct inputs.
+
+\begin{corollary}[i.i.d. transductive lower bound]\label{cor:iid}
+For any class \(\cH\), every learner trained on \(m-1\) i.i.d. realizable examples has worst-case expected test error at least
+\[
+\frac{\mu_{\ell,\cH}(m)}{e m}.
+\]
+\end{corollary}
+
+The unseen-coordinate event from \citet[Theorem 6]{charikar2023characterization} contributes \(m^{-1}(1-1/m)^{m-1}\geq1/(em)\). The exact edge miss replaces their factor \(1/(\ell+1)\) by excess density. Details appear in Appendix~\ref{app:iid}. Since \(\lceil\mu_{\ell,\cH}(m)\rceil\leq d_{\mathrm{DS}}^{(\ell)}(\cH)\) \citep{pabbaraju2026optimal}, fixed-design and i.i.d. list transduction both have scale \(d/m\) in the worst case.
+
+\section{A matching PAC lower bound}
+
+Fix \(q=2\ell\) and define the sparse-support class
+\begin{equation}\label{eq:sparseclass}
+\cH_{d,\ell}=\left\{h:\mathbb N\to\{0,1,\ldots,q\}:|\supp(h)|\leq d\right\},
+\qquad \supp(h)=\{x:h(x)\neq0\}.
+\end{equation}
+
+\begin{proposition}[Dimension and density of the hard class]\label{prop:hardclass}
+The class in Equation~\eqref{eq:sparseclass} has \(\ell\)-DS dimension exactly \(d\). On a restriction to \(n\geq d\) coordinates, its excess density is
+\[
+\frac{n(q+1-\ell)\sum_{s=0}^{d-1}\binom{n-1}{s}q^s}{\sum_{s=0}^{d}\binom ns q^s},
+\]
+which converges to \(d(q+1-\ell)/q\) as \(n\to\infty\). For \(q=2\ell\), the limit is at least \(d/2\).
+\end{proposition}
+
+For the dimension lower bound, any \(d\) coordinates contain the full product over labels \(\{0,1,\ldots,\ell\}\). The upper bound has a direct proof. Suppose an \(\ell\)-pseudo-cube exists on \(k\) coordinates, and choose one of its patterns with maximum support. If that pattern is zero at coordinate \(i\), every \(i\)-neighbor changes zero to a nonzero label and has larger support, a contradiction. The maximal pattern is therefore nonzero on all \(k\) coordinates, so \(k\leq d\). The density formula follows by counting hyperedges. An edge has size \(q+1\) exactly when the fixed labels on the other coordinates have support at most \(d-1\).
+
+We sketch the PAC lower bound. Let \(\varepsilon\leq1/32\), take
+\[
+n=\left\lfloor\frac{d}{16\varepsilon}\right\rfloor,
+\qquad p=8\varepsilon,
+\]
+and put the uniform input distribution on \([n]\). Generate a random target by choosing labels independently at each coordinate: label zero with probability \(1-p\), and each active label in \([q]\) with probability \(p/q\). The expected support is at most \(d/2\). With probability at least \(1-\exp(-d/6)\), the support is at most \(d\), so conditioning on this event produces a prior supported on \(\cH_{d,\ell}\).
+
+Suppose the learner receives fewer than \(n/4\) examples. At least \(3n/4\) coordinates are unseen, deterministically. Before conditioning on the support event, labels at unseen coordinates remain independent. For any predicted list \(L\) of size \(\ell\),
+\[
+\Prb[Y\notin L]\geq\frac p2.
+\]
+Indeed, if \(0\in L\), the list contains at most \(\ell-1\) of the \(q=2\ell\) active labels. If \(0\notin L\), it already misses the default label with probability \(1-p\). Thus the number of errors on unseen coordinates stochastically dominates a binomial variable with mean at least \(3n\varepsilon\). A Chernoff bound shows that the population error exceeds \(\varepsilon\) except with probability at most \(\exp(-d/26)\). Removing targets outside the class costs at most \(\exp(-d/6)\). For \(d\geq48\), the conditioned failure probability is larger than a universal constant. For smaller \(d\), the confidence construction below supplies the same \(d/\varepsilon\) lower bound after adjusting the universal constant. Appendix~\ref{app:lower} gives the complete argument.
+
+For the confidence term, place mass \(2\varepsilon\) on one rare coordinate and the remaining mass on an anchor. Choose the rare label uniformly among \(q=2\ell\) active labels. If the rare coordinate is absent from the sample, every \(\ell\)-list misses its label with probability at least \(1/2\). Hence failure probability is at least \(\tfrac12(1-2\varepsilon)^m\), which yields \(m=\Omega(\log(1/\delta)/\varepsilon)\). Taking the larger of the dimension and confidence lower bounds proves the second half of Theorem~\ref{thm:main}.
+
+\section{Consequences and limitations}
+
+\paragraph{Agnostic list learning.} The agnostic reduction of \citet{pabbaraju2026optimal} uses a constant-error realizable learner to construct a finite list cover, then applies multiplicative weights and inside-menu compression. Our learner has a finite seed space because its only random choices are prefix indices. Including those indices as side information extends the minimax cover argument without changing its polynomial terms. Appendix~\ref{app:agnostic} proves this finite-seed conversion. Substitution gives
+\[
+\widetilde O\!\left(\frac{d_{\mathrm{DS}}^{(\ell)}}{\varepsilon}
++\frac{\ell^4 d_{\mathrm{Nat}}^{(\ell)}+\log(1/\delta)}{\varepsilon^2}\right).
+\]
+The suppressed factors gain only logarithms in the realizable sample size and confidence.
+
+\paragraph{What remains open.} The agnostic square-root term still carries polynomial dependence on \(\ell\). It is also unknown whether \(d_{\mathrm{Nat}}^{(\ell)}/\varepsilon^2\) is necessary when the comparator is the best single-label hypothesis, rather than the best list predictor. Our result settles the realizable term and the worst-case realizable sample complexity. It does not resolve these agnostic questions.
+
+\paragraph{Randomization.} The PAC learner samples prefix indices during training, then returns one fixed list predictor. It does not randomize at test time. Deterministic selection over all prefixes is possible, but the direct analysis introduces an avoidable \(\log n\) factor. In contrast, randomization is intrinsic to the exact value of the fixed-design game. The one-coordinate example shows that forbidding prediction-time randomization can increase minimax transductive risk by \(\ell+1\).
+
+\section{Conclusion}
+
+The apparent list-size penalty in realizable PAC learning comes from aggregation, not from information. High-probability suffix averaging already produces many good one-inclusion list predictors at the factor-free scale. Sampling and validating one preserves list length and removes the \(\ell+1\) voting loss. A sparse-support construction shows that the resulting \(d/\varepsilon\) rate is unavoidable. In fixed-design transduction, excess density is the exact fractional miss load and its ceiling is the exact integral load, exposing a separate sharp \(\ell+1\) value of randomization. List length influences learning through the \(\ell\)-DS dimension, but once that dimension is fixed, there is no additional polynomial price.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+
+\appendix
+
+\section{Proof of the selection lemma}\label{app:selection}
+
+We first record a relative validation inequality.
+
+\begin{lemma}[Finite relative validation]\label{lem:validation}
+Let \(g_1,\ldots,g_R\) be fixed predictors with losses in \([0,1]\), independent of a validation sample of size \(v\). Let \(p_j\) and \(\widehat p_j\) be their population and empirical risks. With probability at least \(1-\zeta\), simultaneously for all \(j\in[R]\),
+\[
+p_j\leq2\widehat p_j+b,
+\qquad
+\widehat p_j\leq2p_j+b,
+\qquad
+b=\frac8v\log\frac{2R}{\zeta}.
+\]
+Consequently, if \(\widehat j\in\arg\min_j\widehat p_j\), then \(p_{\widehat j}\leq4\min_jp_j+3b\).
+\end{lemma}
+
+\begin{proof}
+Fix \(j\), abbreviate \(p=p_j\), \(\widehat p=\widehat p_j\), and let \(L=\log(2R/\zeta)\), so \(b=8L/v\). If \(p\leq b\), the event \(p>2\widehat p+b\) is impossible. If \(p>b\), that event implies \(\widehat p<p/2\), whose probability is at most \(\exp(-vp/8)\leq\exp(-L)\) by the multiplicative Chernoff bound. The event \(\widehat p>2p+b\) implies \(\widehat p-p>p+b\). Bernstein's inequality bounds its probability by
+\[
+\exp\!\left(-\frac{v(p+b)^2}{2p+2(p+b)/3}\right)
+\leq\exp\!\left(-\frac{3v(p+b)}8\right)
+\leq\exp(-3L).
+\]
+A union bound over the two events and \(R\) predictors proves the simultaneous statement. On this event, for \(j^\star\in\arg\min_jp_j\),
+\[
+p_{\widehat j}\leq2\widehat p_{\widehat j}+b
+\leq2\widehat p_{j^\star}+b
+\leq4p_{j^\star}+3b.
+\]
+\end{proof}
+
+\newpage
+\begin{proof}[Proof of Lemma~\ref{lem:select}]
+Condition on the event \(N^{-1}\sum_jR_P(g_j)\leq r\). Markov's inequality shows that at most one quarter of the candidates have risk greater than \(4r\). Therefore, the probability that all \(R\) sampled candidates have risk greater than \(4r\) is at most \(4^{-R}\). Conditional on the training sample and sampled indices, Lemma~\ref{lem:validation} applies to the independent validation block. Whenever a candidate of risk at most \(4r\) was sampled and the validation event holds,
+\[
+R_P(\widehat g)\leq4(4r)+3\frac8v\log\frac{2R}{\zeta}
+=16r+\frac{24}{v}\log\frac{2R}{\zeta}.
+\]
+The three failure probabilities are \(\eta\), \(4^{-R}\), and \(\zeta\).
+\end{proof}
+
+\section{Fractional list orientations}\label{app:fractional}
+
+We prove the linear-programming identity used in Theorem~\ref{thm:density}. Write \(V=F\), let \(E\) be its one-inclusion hyperedges, and set \(b_e=(|e|-\ell)_+\). A fractional omission orientation is a collection \(z_{e,v}\in[0,1]\) such that
+\[
+\sum_{v\in e}z_{e,v}=b_e
+\qquad\text{for every }e\in E.
+\]
+Its load at \(v\) is \(L_v(z)=\sum_{e\ni v}z_{e,v}\). Since \(\max_vL_v(z)=\max_{a\in\Delta(V)}\sum_va_vL_v(z)\), the finite minimax theorem gives
+\begin{align}
+\min_z\max_vL_v(z)
+&=\max_{a\in\Delta(V)}\min_z\sum_{e\in E}\sum_{v\in e}a_vz_{e,v} \notag\\
+&=\max_{a\in\Delta(V)}\sum_{e\in E}\sum_{j=1}^{b_e}a_{e,(j)}, \label{eq:orientationdual}
+\end{align}
+where \(a_{e,(1)}\leq\cdots\leq a_{e,(|e|)}\) are the weights incident to \(e\). The second equality follows because the minimizing edgewise allocation puts its \(b_e\) units on the smallest incident weights.
+
+Fix \(a\in\Delta(V)\) and let \(U_t=\{v:a_v\geq t\}\). The layer-cake formula gives
+\[
+\sum_{j=1}^{b_e}a_{e,(j)}
+=\int_0^\infty(|e\cap U_t|-\ell)_+\,dt.
+\]
+Indeed, if \(r=|e\cap U_t|\), then exactly \((r-\ell)_+\) of the \(b_e=|e|-\ell\) smallest weights exceed level \(t\). Intersecting every edge of \(F\) with \(U_t\) produces the one-inclusion hypergraph of the restricted class \(U_t\). Therefore,
+\begin{align*}
+\sum_e\sum_{j=1}^{b_e}a_{e,(j)}
+&=\int_0^\infty |U_t|\Dens_\ell(U_t)\,dt \\
+&\leq\mu_\ell(F)\int_0^\infty|U_t|\,dt
+=\mu_\ell(F)\sum_va_v
+=\mu_\ell(F).
+\end{align*}
+Conversely, let \(G\subseteq F\) attain maximum excess density and set \(a_v=1/|G|\) on \(G\), with zero weight elsewhere. On an edge \(e\), the sum of the \(b_e\) smallest weights is exactly \((|e\cap G|-\ell)_+/|G|\). The objective in Equation~\eqref{eq:orientationdual} is then \(\Dens_\ell(G)=\mu_\ell(F)\). Hence the fractional optimum equals \(\mu_\ell(F)\).
+
+For each edge, the polytope \(\{z\in[0,1]^e:\sum_vz_v=b_e\}\) is the convex hull of the indicator vectors of its size-\(b_e\) subsets. A distribution over integral omission sets therefore realizes every feasible fractional vector. Randomizing independently on each edge realizes the optimal fractional orientation as a randomized list predictor.
+
+\newpage
+\section{The i.i.d. excess-density lower bound}\label{app:iid}
+
+\begin{proof}[Proof of Corollary~\ref{cor:iid}]
+Fix distinct inputs \(x_1,\ldots,x_m\) and a finite nonempty \(F\subseteq\cH|_{(x_1,\ldots,x_m)}\). Let \(D\) be uniform on these \(m\) inputs and draw the target labeling uniformly from \(F\). For an edge \(e\) in direction \(i\), consider the event that the test input is \(x_i\), none of the \(m-1\) training inputs equals \(x_i\), and the target belongs to \(e\). This event has probability
+\[
+\frac1m\left(1-\frac1m\right)^{m-1}\frac{|e|}{|F|}.
+\]
+Conditional on the event, every target in \(e\) produces the same observed training labels. Any output list covers at most \(\ell\) of the \(|e|\) possible hidden labels, so its conditional average error is at least \((|e|-\ell)_+/|e|\). Summing over edges gives expected error at least
+\[
+\frac1m\left(1-\frac1m\right)^{m-1}\frac1{|F|}\sum_e(|e|-\ell)_+
+\geq\frac{\Dens_\ell(F)}{em}.
+\]
+The probabilistic method supplies a fixed target in \(F\), and maximizing over the restriction and subfamily proves the claim.
+\end{proof}
+
+\section{Complete PAC lower bound}\label{app:lower}
+
+\subsection{Proof of Proposition~\ref{prop:hardclass}}
+
+Restrict \(\cH_{d,\ell}\) to \(n\geq d\) coordinates. Any chosen \(d\) coordinates support the full product \(\{0,1,\ldots,\ell\}^d\), so the \(\ell\)-DS dimension is at least \(d\). Conversely, suppose a finite \(\ell\)-pseudo-cube is supported on \(k\) coordinates. Choose a pattern in it with maximum number of nonzero entries. If its entry at coordinate \(i\) were zero, any \(i\)-neighbor would change that entry to a nonzero label while fixing all others, contradicting maximality. The pattern is nonzero on every one of the \(k\) coordinates. Since every pattern is realized by a function with support at most \(d\), we have \(k\leq d\).
+
+There are \(\sum_{s=0}^d\binom nsq^s\) restricted patterns. Fix a coordinate. An edge has size \(q+1\) exactly when the labels on the other \(n-1\) coordinates have support at most \(d-1\). There are \(\sum_{s=0}^{d-1}\binom{n-1}{s}q^s\) such edges. Every remaining edge is a singleton and has zero excess. Multiplying the number of nontrivial edges by \(n(q+1-\ell)\) and dividing by the class size gives the displayed density formula. Finally,
+\[
+\frac{n\binom{n-1}{d-1}q^{d-1}}{\binom ndq^d}=\frac dq,
+\]
+and the degree-\(d\) terms dominate the two finite sums as \(n\to\infty\). This proves the stated limit.
+
+\subsection{The dimension term}
+
+Fix \(d\geq48\), \(\varepsilon\leq1/32\), \(q=2\ell\), \(n=\lfloor d/(16\varepsilon)\rfloor\), and \(p=8\varepsilon\). Let \(P_X\) be uniform on \([n]\). Under an auxiliary product prior, independently set \(H_i=0\) with probability \(1-p\), and set \(H_i=j\) with probability \(p/q\) for each \(j\in[q]\). Let \(E=\{|\supp(H)|\leq d\}\).
+
+The support size is binomial with mean \(np\leq d/2\). The binomial upper tail is monotone in its mean, and the multiplicative Chernoff bound at mean \(d/2\) gives
+\begin{equation}\label{eq:supporttail}
+\Prb(E^c)\leq(e/4)^{d/2}\leq e^{-d/6}.
+\end{equation}
+
+Consider any randomized learner receiving \(m<n/4\) examples. Condition on the sampled input coordinates, their labels, and the learner's random seed. At least \(n-m>3n/4\) coordinates remain unseen. Their labels are independent under the auxiliary prior. For the predicted list \(L_i\) at an unseen coordinate,
+\[
+\Prb[H_i\notin L_i]\geq p/2.
+\]
+If \(0\in L_i\), then at most \(\ell-1\) active labels are covered and the miss probability is at least \(p(1-(\ell-1)/q)\geq p/2\). If \(0\notin L_i\), the miss probability is at least \(1-p\geq3/4\geq p/2\).
+
+Let \(Z\) be the number of misclassified unseen coordinates. It stochastically dominates a binomial random variable with mean
+\[
+\nu>\frac{3n}{4}\frac p2=3n\varepsilon.
+\]
+The population error exceeds \(\varepsilon\) whenever \(Z>n\varepsilon\). The multiplicative Chernoff bound therefore gives
+\[
+\Prb[Z\leq n\varepsilon]
+\leq\exp(-2\nu/9)
+\leq\exp(-2n\varepsilon/3)
+\leq\exp(-d/26),
+\]
+where the final inequality uses \(n\varepsilon\geq d/16-\varepsilon\), \(d\geq48\), and \(\varepsilon\leq1/32\).
+
+Under the auxiliary prior, every learner thus has failure probability at least \(1-e^{-d/26}\). Conditioning the target prior on \(E\), which makes it supported on \(\cH_{d,\ell}\), reduces this probability by at most \(e^{-d/6}\). Hence
+\[
+\Prb[\err_{P_X}(\widehat g)>\varepsilon\mid E]
+\geq1-e^{-d/26}-e^{-d/6}>\frac14.
+\]
+An averaging argument supplies a fixed target \(h\in\cH_{d,\ell}\) for which failure over the training sample and learner randomness is larger than \(1/4\). Since \(m<n/4\), this gives \(m=\Omega(d/\varepsilon)\).
+
+For \(1\leq d<48\), the confidence construction below with a fixed confidence, say \(\delta=1/8\), gives \(\Omega(1/\varepsilon)=\Omega(d/\varepsilon)\) after decreasing the universal constant by a factor of 48.
+
+\subsection{The confidence term}
+
+Use two inputs \(x_0,x_1\), with probabilities \(1-2\varepsilon\) and \(2\varepsilon\). For each \(j\in[q]\), let the target \(h_j\) satisfy \(h_j(x_0)=0\), \(h_j(x_1)=j\), and equal zero elsewhere. These targets belong to \(\cH_{d,\ell}\) for every \(d\geq1\).
+
+Draw \(J\) uniformly from \([q]\). On the event that the sample contains only \(x_0\), the learner has no information about \(J\). Its list at \(x_1\) contains at most \(\ell=q/2\) possible values, so it misses \(J\) with probability at least \(1/2\). A miss gives population error \(2\varepsilon>\varepsilon\). Averaging over \(J\),
+\[
+\Prb[\err(\widehat g)>\varepsilon]\geq\frac12(1-2\varepsilon)^m.
+\]
+For \(\varepsilon\leq1/4\), \(\log(1-2\varepsilon)\geq-4\varepsilon\). Thus the failure probability exceeds \(\delta\) whenever
+\[
+m<\frac{1}{4\varepsilon}\log\frac{1}{2\delta}.
+\]
+Combining this with the dimension term and using \(\max\{a,b\}\geq(a+b)/2\) proves Theorem~\ref{thm:main}.
+
+\section{Agnostic substitution}\label{app:agnostic}
+
+The proof of the agnostic list-learning bound in \citet[Appendix A.2]{pabbaraju2026optimal} has three stages. Its first stage invokes a deterministic constant-error realizable learner inside a minimax argument, repeats it logarithmically many times, and obtains a finite list cover. We show explicitly that the finite randomness of our learner fits the same argument.
+
+Fix constant accuracy and confidence, say \(\varepsilon_0=\delta_0=1/6\). Theorem~\ref{thm:main} uses \(k=O(d+1)\) examples. Fix a deterministic choice of one-inclusion orientation and deterministic validation tie breaking. The remaining random seed consists of \(R_0=O(1)\) prefix indices, so its seed space \(\Sigma_k\) has size at most \(k^{R_0}\). Write \(A_s(T)\) for the deterministic list predictor produced from a length-\(k\) sample \(T\) and seed \(s\in\Sigma_k\). For every realizable distribution \(P\),
+\[
+\Prb_{T\sim P^k,\,s}\!\left[\err_P(A_s(T))\leq\frac16\right]\geq\frac56,
+\]
+and therefore
+\begin{equation}\label{eq:weakrandom}
+\E_{T,s}\err_P(A_s(T))\leq\frac{11}{36}<\frac13.
+\end{equation}
+
+Now fix a finite realizable sample \(S\) of size \(m\). Consider the zero-sum game whose columns are examples \(z\in S\), whose rows are pairs \((T,s)\in S^k\times\Sigma_k\), and whose payoff is the list loss of \(A_s(T)\) on \(z\). For every distribution \(P\) over columns, Equation~\eqref{eq:weakrandom} implies that some row has expected payoff below \(1/3\). The minimax theorem therefore supplies a distribution \(Q\) over rows such that every fixed example is missed with probability below \(1/3\) under \(Q\).
+
+Draw \(j=\lceil\log_3(2m)\rceil\) rows independently from \(Q\) and take the union of their output lists. A fixed example is missed by all rows with probability below \(3^{-j}\). A union bound over \(S\) shows that with positive probability every example is covered. Hence there exist \(j\) rows whose union, of size at most \(j\ell\), covers \(S\).
+
+This cover has a finite description. It stores \(kj=O(d\log m)\) sample entries and \(j\) seeds. The number of possible descriptions is at most
+\[
+m^{kj}|\Sigma_k|^j\leq m^{kj}k^{R_0j}.
+\]
+Thus the seed contributes only \(O(\log k\log m)\) bits, dominated by the existing logarithmic cover terms. The multiplicative-weights and inside-menu compression stages of \citet{pabbaraju2026optimal} are unchanged. Their previous \(k=O(\ell d)\) is replaced by \(k=O(d)\), which yields
+\[
+\widetilde O\!\left(
+\frac{d_{\mathrm{DS}}^{(\ell)}}{\varepsilon}
++\frac{\ell^4d_{\mathrm{Nat}}^{(\ell)}+\log(1/\delta)}{\varepsilon^2}
+\right).
+\]
+
+\end{document}
