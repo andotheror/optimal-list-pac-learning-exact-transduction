@@ -1,5 +1,9 @@
 # Select, Do Not Vote: Optimal List PAC Learning and Exact Transduction
 
+How many labeled examples are needed for multiclass prediction when the learner may make several guesses per input?
+
+[Full text](https://andotheror.github.io/p/select-do-not-vote-optimal-list-pac-learning-and-exact-transduction.pdf) | [Paper page](https://andotheror.github.io/p/select-do-not-vote-optimal-list-pac-learning-and-exact-transduction.html) | [DOI](https://doi.org/10.5281/zenodo.22061106)
+
 ## Abstract
 
 List learning permits a classifier to return $\ell$ labels and counts a prediction as correct when the target appears anywhere in the list. Its realizable sample complexity is characterized qualitatively by the $\ell$-DS dimension $d$, but every known quantitative bound carries list-size dependence beyond $d$. We remove it. For every class of finite $\ell$-DS dimension $d$, a randomized learner uses 
